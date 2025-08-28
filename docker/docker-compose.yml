@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  ai-agent:
+    build: 
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: ai-agent-mvp
+    ports:
+      - "8501:8501"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - DAILY_BUDGET=${DAILY_BUDGET:-50.0}
+      - MAX_TOKENS_PER_QUERY=${MAX_TOKENS_PER_QUERY:-1000}
+    volumes:
+      - ../data:/app/data
+      - ../logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  nginx:
+    image: nginx:alpine
+    container_name: ai-agent-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - ai-agent
+    restart: unless-stopped
+
+volumes:
+  data:
+  logs:
